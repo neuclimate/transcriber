@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Sevakshetra Meet Recorder & Transcriber",
+  "version": "1.1.0",
+  "minimum_chrome_version": "116",
+  "description": "Records Google Meet tab + mic audio (.webm) and captures live Meet captions into a downloadable Markdown transcript.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "tabCapture",
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://meet.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open Sevakshetra Meet Recorder",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["transcript-engine.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

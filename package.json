@@ -1,0 +1,10 @@
+{
+  "name": "sevakshetra-meet-recorder",
+  "version": "1.1.0",
+  "description": "Chrome/Edge MV3 extension for local Google Meet audio recording and live speaker-attributed Markdown transcription.",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node --check transcript-engine.js && node --check content.js && node --check recorder.js && node --check background.js"
+  }
+}
