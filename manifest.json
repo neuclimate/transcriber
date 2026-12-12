@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Sevakshetra Universal Call Recorder & Transcriber",
+  "name": "Meeting Transcriber Offline",
   "version": "1.3.0",
   "minimum_chrome_version": "116",
   "description": "Records audio (.webm) and captures live transcripts (.md) in English, Hindi, and Bengali for Meet, Zoom, Teams, WhatsApp, and offline meetings.",

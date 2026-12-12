@@ -1,6 +1,6 @@
 {
-  "name": "Sevakshetra Offline Transcriber",
-  "short_name": "Transcriber",
+  "name": "Meeting Transcriber Offline",
+  "short_name": "Meeting Transcriber",
   "description": "Offline meeting recorder and multilingual transcriber (English, Hindi, Bengali) for Android, iOS, and Desktop.",
   "start_url": "./index.html",
   "scope": "./",
