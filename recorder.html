@@ -138,7 +138,13 @@
     <div id="captionBadge" class="badge">Checking call captions...</div>
     <div class="row" style="margin-bottom: 8px;">
       <button id="voiceTransBtn" class="btn-accent">Start Voice-to-Text (Mic)</button>
-      <input id="speakerInput" type="text" value="Speaker" placeholder="Speaker label" style="width: 110px;" title="Speaker label for Voice-to-Text" />
+      <select id="langSelect" style="width: auto; margin-bottom: 0;" title="Transcription language">
+        <option value="en-IN">English (India)</option>
+        <option value="en-US">English (US)</option>
+        <option value="hi-IN">हिन्दी (Hindi)</option>
+        <option value="bn-IN">বাংলা (Bengali)</option>
+      </select>
+      <input id="speakerInput" type="text" value="Speaker" placeholder="Speaker label" style="width: 96px;" title="Speaker label for Voice-to-Text" />
     </div>
     <div class="hint" style="margin-bottom: 8px;">
       Meet / Teams / Zoom Web: turn ON <strong>Captions</strong> for speaker-attributed capture, or use <strong>Voice-to-Text (Mic)</strong> for WhatsApp, desktop apps, or phone calls.

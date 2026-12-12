@@ -6,6 +6,9 @@ const {
   mergeCaptionText,
   TranscriptStore,
   detectPlatformFromHost,
+  getWhisperLanguageCode,
+  selectSupportedAudioMimeType,
+  getAudioFileExtension,
   formatMarkdownTranscript
 } = require("../transcript-engine.js");
 
@@ -108,6 +111,23 @@ test("detectPlatformFromHost identifies Meet, Zoom, Teams, WhatsApp, and generic
   assert.equal(detectPlatformFromHost("teams.live.com"), "Teams");
   assert.equal(detectPlatformFromHost("web.whatsapp.com"), "WhatsApp");
   assert.equal(detectPlatformFromHost("example.com"), "Call");
+});
+
+test("getWhisperLanguageCode maps English, Hindi, and Bengali BCP-47 tags", () => {
+  assert.equal(getWhisperLanguageCode("hi-IN"), "hindi");
+  assert.equal(getWhisperLanguageCode("bn-IN"), "bengali");
+  assert.equal(getWhisperLanguageCode("en-IN"), "english");
+  assert.equal(getWhisperLanguageCode("en-US"), "english");
+});
+
+test("selectSupportedAudioMimeType and getAudioFileExtension handle Android/Desktop vs Apple iOS", () => {
+  const chromeMime = selectSupportedAudioMimeType((m) => m.includes("webm"));
+  assert.equal(chromeMime, "audio/webm;codecs=opus");
+  assert.equal(getAudioFileExtension(chromeMime), "webm");
+
+  const iosMime = selectSupportedAudioMimeType((m) => m === "audio/mp4");
+  assert.equal(iosMime, "audio/mp4");
+  assert.equal(getAudioFileExtension(iosMime), "m4a");
 });
 
 test("TranscriptStore handles 5000 rapid updates quickly", () => {

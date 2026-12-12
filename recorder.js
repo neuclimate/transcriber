@@ -13,6 +13,7 @@ const recStatus = document.getElementById("recStatus");
 const transcriptBox = document.getElementById("transcriptBox");
 const captionBadge = document.getElementById("captionBadge");
 const voiceTransBtn = document.getElementById("voiceTransBtn");
+const langSelect = document.getElementById("langSelect");
 const speakerInput = document.getElementById("speakerInput");
 const clearTransBtn = document.getElementById("clearTransBtn");
 const saveTransBtn = document.getElementById("saveTransBtn");
@@ -295,7 +296,7 @@ function toggleVoiceTranscription() {
   recognition = new SpeechRec();
   recognition.continuous = true;
   recognition.interimResults = true;
-  recognition.lang = navigator.language || "en-US";
+  recognition.lang = (langSelect && langSelect.value) || "en-IN";
 
   recognition.onresult = (event) => {
     const speaker = (speakerInput && speakerInput.value.trim()) || "Speaker";

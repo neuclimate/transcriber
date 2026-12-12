@@ -1,31 +1,25 @@
-# Sevakshetra Universal Call Recorder & Transcriber (v1.2.0)
+# Sevakshetra Universal Call & Offline Meeting Transcriber (v1.3.0)
 
-A lightweight, 100% local Chrome/Edge Manifest V3 extension to record audio (remote callers + your mic) and capture live transcripts into Markdown for **Google Meet, Zoom, Microsoft Teams, WhatsApp Web, and desktop/phone calls**.
+A lightweight, 100% local **Chrome/Edge Extension** + **Offline Mobile/Desktop PWA** to record audio and transcribe meetings in **English, Hindi (हिन्दी), and Bengali (বাংলা)** across:
+- **Browser Calls:** Google Meet, Zoom Web, Microsoft Teams Web, WhatsApp Web
+- **Desktop Calls:** Zoom App, Teams App, WhatsApp Desktop (via System Audio)
+- **Offline / In-Person / Phone Calls:** Android, iPhone/iPad (Apple iOS), and Desktop via the offline-first PWA
 
-## Install Locally (Developer Mode)
-1. Open Chrome (or Edge) and go to `chrome://extensions`
-2. Turn **ON** **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select this folder:
-   `d:\Sevakshetra Personal Assistant\tools\meet-recorder-extension`
+## 1. Install Desktop Browser Extension (Chrome / Edge)
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Turn **ON** **Developer mode**.
+3. Click **Load unpacked** and select `tools/meet-recorder-extension`.
 
-## How to Use on Any Call
-1. **Browser Calls (Meet, Zoom Web, Teams Web, WhatsApp Web, etc.):**
-   - Click the extension icon while on the call tab, keep **Browser Tab + Mic** selected, and click **Start Audio Recording**.
-   - On Meet / Teams / Zoom Web, turn **ON Captions** for automatic speaker-attributed transcription.
-2. **Desktop App Calls (Zoom App, Teams App, WhatsApp Desktop):**
-   - Click the extension icon, select **Desktop App / System Audio + Mic**, click **Start Audio Recording**, and choose **Entire Screen** + **Share system audio**.
-   - Click **Start Voice-to-Text (Mic)** for live transcription.
-3. **In-Person / Phone on Speaker:**
-   - Select **Microphone Only** and click **Start Audio Recording** + **Start Voice-to-Text (Mic)**.
-4. When the call ends:
-   - Click **Stop & Save Audio** → downloads `Sevakshetra_<Platform>_....webm`
-   - Click **Save .md** → downloads `Sevakshetra_<Platform>_Transcript_....md`
+## 2. Install on Phone (Android & Apple iPhone/iPad) — Offline PWA
+The `pwa/` app is an offline-first Progressive Web App (automatically deployable via GitHub Pages using `.github/workflows/pages.yml`):
+- **Android (Chrome/Edge):** Open your GitHub Pages URL (`https://neuclimate.github.io/transcriber/`) and tap **Install App** / **Add to Home screen**.
+- **Apple iPhone / iPad (Safari):** Open the URL in Safari, tap **Share** → **Add to Home Screen**.
+- **Offline Use:** Once opened once, the app shell caches locally via Service Worker (`sw.js`). Audio recordings (`.webm` on Android/Desktop, `.m4a` on iPhone/iPad) and transcripts are saved in **IndexedDB** with zero internet required.
+- **Offline AI Transcription (Hindi / Bengali / English):** Tap **Download Offline AI Model** once while online to cache the multilingual Whisper model locally, then transcribe saved offline recordings anytime without internet.
 
-## Testing
-Run the unit test suite (requires Node.js 18+, zero external dependencies):
+## Testing & Packaging
 ```bash
-npm test
+npm test   # Runs 12 unit tests (zero dependencies)
+npm run check
 ```
-
-## Building for Chrome Web Store / Edge Add-ons Marketplace
-Package only the extension runtime files into `dist/sevakshetra-call-recorder-v1.2.0.zip` (excluding `tests/`, `dist/`, and dev files), then upload the `.zip` to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) or [Microsoft Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview).
+Marketplace zip output: `dist/sevakshetra-call-recorder-v1.3.0.zip`.

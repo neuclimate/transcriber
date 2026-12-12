@@ -234,6 +234,42 @@
     }
   }
 
+  const SUPPORTED_LANGUAGES = [
+    { code: "en-IN", label: "English (India)", whisper: "english" },
+    { code: "en-US", label: "English (US)", whisper: "english" },
+    { code: "hi-IN", label: "हिन्दी (Hindi)", whisper: "hindi" },
+    { code: "bn-IN", label: "বাংলা (Bengali)", whisper: "bengali" }
+  ];
+
+  function getWhisperLanguageCode(bcp47) {
+    const code = String(bcp47 || "").toLowerCase();
+    if (code.startsWith("hi")) return "hindi";
+    if (code.startsWith("bn")) return "bengali";
+    return "english";
+  }
+
+  function selectSupportedAudioMimeType(isSupportedFn) {
+    const check = typeof isSupportedFn === "function" ? isSupportedFn : () => false;
+    const candidates = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/mp4;codecs=mp4a.40.2",
+      "audio/mp4"
+    ];
+    for (const mime of candidates) {
+      try {
+        if (check(mime)) return mime;
+      } catch (_) {}
+    }
+    return "";
+  }
+
+  function getAudioFileExtension(mimeType) {
+    const m = String(mimeType || "").toLowerCase();
+    if (m.includes("mp4") || m.includes("m4a") || m.includes("aac")) return "m4a";
+    return "webm";
+  }
+
   function detectPlatformFromHost(hostname) {
     const h = String(hostname || "").toLowerCase();
     if (h.includes("meet.google.com")) return "Meet";
@@ -259,6 +295,7 @@
 
   const api = {
     DEFAULT_MAX_ENTRIES,
+    SUPPORTED_LANGUAGES,
     normalizeWhitespace,
     isNoiseText,
     formatTimeHHMMSS,
@@ -266,6 +303,9 @@
     mergeCaptionText,
     TranscriptStore,
     detectPlatformFromHost,
+    getWhisperLanguageCode,
+    selectSupportedAudioMimeType,
+    getAudioFileExtension,
     formatMarkdownTranscript
   };
 
