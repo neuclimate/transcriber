@@ -1,16 +1,28 @@
 const params = new URLSearchParams(window.location.search);
 const streamId = params.get("streamId") || "";
 const targetTabId = Number(params.get("tabId")) || 0;
+const platform = params.get("platform") || "Call";
 
 const Engine = globalThis.SevakshetraTranscript;
 
+const platformSub = document.getElementById("platformSub");
+const sourceMode = document.getElementById("sourceMode");
 const startRecBtn = document.getElementById("startRecBtn");
 const stopRecBtn = document.getElementById("stopRecBtn");
 const recStatus = document.getElementById("recStatus");
 const transcriptBox = document.getElementById("transcriptBox");
 const captionBadge = document.getElementById("captionBadge");
+const voiceTransBtn = document.getElementById("voiceTransBtn");
+const speakerInput = document.getElementById("speakerInput");
 const clearTransBtn = document.getElementById("clearTransBtn");
 const saveTransBtn = document.getElementById("saveTransBtn");
+
+if (platformSub && platform !== "Call") {
+  platformSub.textContent = `Connected to ${platform} — keep this window open during your call.`;
+}
+if (!streamId && sourceMode) {
+  sourceMode.value = "system";
+}
 
 let mediaRecorder = null;
 let recordedChunks = [];
@@ -24,6 +36,14 @@ const rowElements = new Map();
 const entriesById = new Map();
 const entryOrder = [];
 let emptyPlaceholder = null;
+
+// Local SpeechRecognition fallback (for WhatsApp, Desktop Zoom/Teams, phone calls)
+const localStore = new Engine.TranscriptStore();
+let recognition = null;
+let voiceActive = false;
+let voiceUtteranceSeq = 1;
+let currentVoiceKey = `voice_${voiceUtteranceSeq}`;
+let voiceStorageTimer = null;
 
 function stopAllStreams() {
   activeStreams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
@@ -58,54 +78,63 @@ startRecBtn.addEventListener("click", async () => {
     recordedChunks = [];
     audioCtx = new AudioContext({ latencyHint: "playback" });
     const dest = audioCtx.createMediaStreamDestination();
+    const mode = sourceMode ? sourceMode.value : "tab";
 
-    // 1. Capture Google Meet tab audio (try tabCapture first, auto-fallback to getDisplayMedia)
-    let tabStream = null;
-    let usedTabCapture = false;
-    if (streamId) {
-      try {
-        tabStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            mandatory: {
-              chromeMediaSource: "tab",
-              chromeMediaSourceId: streamId
-            }
-          },
-          video: false
+    if (mode !== "mic") {
+      let remoteStream = null;
+      let usedTabCapture = false;
+
+      if (mode === "tab" && streamId) {
+        try {
+          remoteStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              mandatory: {
+                chromeMediaSource: "tab",
+                chromeMediaSourceId: streamId
+              }
+            },
+            video: false
+          });
+          usedTabCapture = true;
+        } catch (tabErr) {
+          console.warn("tabCapture failed, falling back to screen/tab picker:", tabErr);
+        }
+      }
+
+      if (!remoteStream) {
+        recStatus.textContent =
+          mode === "system"
+            ? "Select 'Entire Screen' & check 'Share system audio'..."
+            : "Select your call tab/screen & check 'Share audio'...";
+        remoteStream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true
         });
-        usedTabCapture = true;
-      } catch (tabErr) {
-        console.warn("tabCapture failed, falling back to getDisplayMedia:", tabErr);
+        // Only need audio; stop video track immediately
+        remoteStream.getVideoTracks().forEach((t) => t.stop());
+      }
+      activeStreams.push(remoteStream);
+
+      if (remoteStream.getAudioTracks().length > 0) {
+        const remoteSource = audioCtx.createMediaStreamSource(remoteStream);
+        remoteSource.connect(dest);
+        // tabCapture mutes the tab, so route audio back to speakers; getDisplayMedia does not mute
+        if (usedTabCapture) {
+          remoteSource.connect(audioCtx.destination);
+        }
       }
     }
 
-    if (!tabStream) {
-      recStatus.textContent = "Select your Google Meet tab & check 'Share tab audio'...";
-      tabStream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: true
-      });
-      // Only need audio; stop video track immediately
-      tabStream.getVideoTracks().forEach((t) => t.stop());
-    }
-    activeStreams.push(tabStream);
-
-    if (tabStream.getAudioTracks().length > 0) {
-      const tabSource = audioCtx.createMediaStreamSource(tabStream);
-      tabSource.connect(dest);
-      // tabCapture mutes the tab, so route audio back to speakers; getDisplayMedia does not mute
-      if (usedTabCapture) {
-        tabSource.connect(audioCtx.destination);
-      }
-    }
-
-    // 2. Capture user's microphone
+    // Capture user's microphone
     try {
       const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       activeStreams.push(micStream);
       const micSource = audioCtx.createMediaStreamSource(micStream);
       micSource.connect(dest);
     } catch (micErr) {
+      if (mode === "mic") {
+        throw new Error("Microphone permission is required for Microphone Only mode.");
+      }
       console.warn("Mic capture skipped or denied:", micErr);
     }
 
@@ -121,7 +150,7 @@ startRecBtn.addEventListener("click", async () => {
       const blob = new Blob(recordedChunks, { type: mimeType });
       recordedChunks = [];
       const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-      triggerDownload(blob, `Sevakshetra_Meet_${stamp}.webm`);
+      triggerDownload(blob, `Sevakshetra_${platform}_${stamp}.webm`);
       stopAllStreams();
       startRecBtn.disabled = false;
       stopRecBtn.disabled = true;
@@ -165,7 +194,7 @@ function showEmptyState() {
     emptyPlaceholder = document.createElement("div");
     emptyPlaceholder.className = "t-empty";
     emptyPlaceholder.textContent =
-      "Waiting for captions... (Press 'C' in Google Meet to enable Captions)";
+      "Waiting for captions or Voice-to-Text...";
   }
   transcriptBox.replaceChildren(emptyPlaceholder);
 }
@@ -239,6 +268,81 @@ function renderFullTranscript(list) {
   transcriptBox.scrollTop = transcriptBox.scrollHeight;
 }
 
+function scheduleVoiceStorageFlush() {
+  if (voiceStorageTimer) return;
+  voiceStorageTimer = setTimeout(async () => {
+    voiceStorageTimer = null;
+    const ordered = entryOrder.map((id) => entriesById.get(id)).filter(Boolean);
+    await chrome.storage.local.set({ meetTranscript: ordered }).catch(() => {});
+  }, 2000);
+}
+
+function toggleVoiceTranscription() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    captionBadge.className = "badge badge-warn";
+    captionBadge.textContent = "Voice-to-Text not supported in this browser";
+    return;
+  }
+
+  if (voiceActive && recognition) {
+    voiceActive = false;
+    recognition.stop();
+    voiceTransBtn.textContent = "Start Voice-to-Text (Mic)";
+    return;
+  }
+
+  recognition = new SpeechRec();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = navigator.language || "en-US";
+
+  recognition.onresult = (event) => {
+    const speaker = (speakerInput && speakerInput.value.trim()) || "Speaker";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const text = result[0] ? result[0].transcript : "";
+      const res = localStore.upsertBlock(currentVoiceKey, speaker, text);
+      if (res.changed && res.entry) {
+        applyTranscriptDeltas([res.entry]);
+        scheduleVoiceStorageFlush();
+      }
+      if (result.isFinal) {
+        voiceUtteranceSeq += 1;
+        currentVoiceKey = `voice_${voiceUtteranceSeq}`;
+      }
+    }
+  };
+
+  recognition.onerror = (event) => {
+    if (event.error === "not-allowed") {
+      voiceActive = false;
+      voiceTransBtn.textContent = "Start Voice-to-Text (Mic)";
+      captionBadge.className = "badge badge-warn";
+      captionBadge.textContent = "Mic permission denied for Voice-to-Text";
+    }
+  };
+
+  recognition.onend = () => {
+    if (voiceActive) {
+      // Auto-restart continuous speech recognition if user hasn't stopped it
+      try {
+        recognition.start();
+      } catch (_) {}
+    }
+  };
+
+  voiceActive = true;
+  recognition.start();
+  voiceTransBtn.textContent = "Stop Voice-to-Text (Mic)";
+  captionBadge.className = "badge badge-ok";
+  captionBadge.textContent = "Voice-to-Text (Mic): Active";
+}
+
+if (voiceTransBtn) {
+  voiceTransBtn.addEventListener("click", toggleVoiceTranscription);
+}
+
 async function loadInitialTranscript() {
   if (targetTabId) {
     try {
@@ -248,7 +352,7 @@ async function loadInitialTranscript() {
         return;
       }
     } catch (_) {
-      // Tab may not have content script active yet; fall back to storage
+      // Tab may not have DOM caption script active; fall back to storage
     }
   }
 
@@ -258,27 +362,29 @@ async function loadInitialTranscript() {
 }
 
 async function checkCaptionStatus() {
+  if (voiceActive) return;
   if (!targetTabId) {
     captionBadge.className = "badge badge-warn";
-    captionBadge.textContent = "Open from a Google Meet tab to auto-capture captions";
+    captionBadge.textContent = "Use Voice-to-Text (Mic) or open from a call tab";
     return;
   }
   try {
     const res = await chrome.tabs.sendMessage(targetTabId, { type: "PING_MEET" });
     if (res && res.ok && res.captionsVisible) {
       captionBadge.className = "badge badge-ok";
-      captionBadge.textContent = "Captions: Active in Meet";
+      captionBadge.textContent = `${platform} Captions: Active`;
     } else {
       captionBadge.className = "badge badge-warn";
-      captionBadge.textContent = "Captions: Off — Press 'C' in Google Meet";
+      captionBadge.textContent = `${platform} Captions: Off (turn on captions or use Voice-to-Text)`;
     }
   } catch (_) {
     captionBadge.className = "badge badge-warn";
-    captionBadge.textContent = "Captions: Waiting for Meet tab...";
+    captionBadge.textContent = `${platform}: Use Voice-to-Text (Mic) for live captions`;
   }
 }
 
 clearTransBtn.addEventListener("click", async () => {
+  localStore.clear();
   await chrome.storage.local.set({ meetTranscript: [] });
   if (targetTabId) {
     try {
@@ -294,17 +400,17 @@ saveTransBtn.addEventListener("click", async () => {
     const data = await chrome.storage.local.get(["meetTranscript"]);
     list = Array.isArray(data.meetTranscript) ? data.meetTranscript : [];
   }
-  const md = Engine.formatMarkdownTranscript(list);
+  const md = Engine.formatMarkdownTranscript(list, undefined, platform);
   const blob = new Blob([md], { type: "text/markdown" });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  triggerDownload(blob, `Sevakshetra_Transcript_${stamp}.md`);
+  triggerDownload(blob, `Sevakshetra_${platform}_Transcript_${stamp}.md`);
 });
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === "TRANSCRIPT_DELTAS" && Array.isArray(msg.deltas)) {
     applyTranscriptDeltas(msg.deltas);
     captionBadge.className = "badge badge-ok";
-    captionBadge.textContent = "Captions: Active in Meet";
+    captionBadge.textContent = `${platform} Captions: Active`;
   }
 });
 

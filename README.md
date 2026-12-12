@@ -1,6 +1,6 @@
-# Sevakshetra Meet Recorder & Transcriber (v1.1.0)
+# Sevakshetra Universal Call Recorder & Transcriber (v1.2.0)
 
-A lightweight, 100% local Chrome/Edge Manifest V3 extension to record Google Meet audio (both remote speaker + your mic) and capture live speaker-attributed captions into a Markdown transcript.
+A lightweight, 100% local Chrome/Edge Manifest V3 extension to record audio (remote callers + your mic) and capture live transcripts into Markdown for **Google Meet, Zoom, Microsoft Teams, WhatsApp Web, and desktop/phone calls**.
 
 ## Install Locally (Developer Mode)
 1. Open Chrome (or Edge) and go to `chrome://extensions`
@@ -8,14 +8,18 @@ A lightweight, 100% local Chrome/Edge Manifest V3 extension to record Google Mee
 3. Click **Load unpacked** and select this folder:
    `d:\Sevakshetra Personal Assistant\tools\meet-recorder-extension`
 
-## How to Use on Your Call
-1. Join your **Google Meet** call.
-2. Press **`C`** inside Google Meet to turn **ON Captions** (this enables automatic speaker-attributed transcription).
-3. Click the **Sevakshetra Meet Recorder** extension icon in your browser toolbar—a small floating window will open.
-4. Click **Start Audio Recording** (keep the small window open during the call).
-5. When the call ends:
-   - Click **Stop & Save Audio** → downloads `Sevakshetra_Meet_....webm`
-   - Click **Save .md** → downloads `Sevakshetra_Transcript_....md`
+## How to Use on Any Call
+1. **Browser Calls (Meet, Zoom Web, Teams Web, WhatsApp Web, etc.):**
+   - Click the extension icon while on the call tab, keep **Browser Tab + Mic** selected, and click **Start Audio Recording**.
+   - On Meet / Teams / Zoom Web, turn **ON Captions** for automatic speaker-attributed transcription.
+2. **Desktop App Calls (Zoom App, Teams App, WhatsApp Desktop):**
+   - Click the extension icon, select **Desktop App / System Audio + Mic**, click **Start Audio Recording**, and choose **Entire Screen** + **Share system audio**.
+   - Click **Start Voice-to-Text (Mic)** for live transcription.
+3. **In-Person / Phone on Speaker:**
+   - Select **Microphone Only** and click **Start Audio Recording** + **Start Voice-to-Text (Mic)**.
+4. When the call ends:
+   - Click **Stop & Save Audio** → downloads `Sevakshetra_<Platform>_....webm`
+   - Click **Save .md** → downloads `Sevakshetra_<Platform>_Transcript_....md`
 
 ## Testing
 Run the unit test suite (requires Node.js 18+, zero external dependencies):
@@ -24,4 +28,4 @@ npm test
 ```
 
 ## Building for Chrome Web Store / Edge Add-ons Marketplace
-Package only the extension runtime files into `dist/sevakshetra-meet-recorder-v1.1.0.zip` (excluding `tests/`, `dist/`, and dev files), then upload the `.zip` to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) or [Microsoft Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview).
+Package only the extension runtime files into `dist/sevakshetra-call-recorder-v1.2.0.zip` (excluding `tests/`, `dist/`, and dev files), then upload the `.zip` to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) or [Microsoft Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview).

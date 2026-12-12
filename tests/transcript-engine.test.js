@@ -5,6 +5,7 @@ const {
   formatElapsed,
   mergeCaptionText,
   TranscriptStore,
+  detectPlatformFromHost,
   formatMarkdownTranscript
 } = require("../transcript-engine.js");
 
@@ -89,14 +90,24 @@ test("TranscriptStore enforces maxEntries cap", () => {
   assert.equal(store.entries[2].text, "Fourth line");
 });
 
-test("formatMarkdownTranscript produces clean Markdown", () => {
+test("formatMarkdownTranscript produces clean Markdown with platform title", () => {
   const md = formatMarkdownTranscript(
     [{ time: "10:00:01", speaker: "Vibha", text: "Hello team" }],
-    "2026-12-12"
+    "2026-12-12",
+    "Zoom"
   );
-  assert.ok(md.includes("# Google Meet Transcript"));
+  assert.ok(md.includes("# Zoom Transcript"));
   assert.ok(md.includes("Date: 2026-12-12"));
   assert.ok(md.includes("- **[10:00:01] Vibha:** Hello team"));
+});
+
+test("detectPlatformFromHost identifies Meet, Zoom, Teams, WhatsApp, and generic calls", () => {
+  assert.equal(detectPlatformFromHost("meet.google.com"), "Meet");
+  assert.equal(detectPlatformFromHost("us05web.zoom.us"), "Zoom");
+  assert.equal(detectPlatformFromHost("teams.microsoft.com"), "Teams");
+  assert.equal(detectPlatformFromHost("teams.live.com"), "Teams");
+  assert.equal(detectPlatformFromHost("web.whatsapp.com"), "WhatsApp");
+  assert.equal(detectPlatformFromHost("example.com"), "Call");
 });
 
 test("TranscriptStore handles 5000 rapid updates quickly", () => {

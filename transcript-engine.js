@@ -234,8 +234,22 @@
     }
   }
 
-  function formatMarkdownTranscript(entries, dateStr = new Date().toLocaleString()) {
-    const header = `# Google Meet Transcript\nDate: ${dateStr}\n\n---\n\n`;
+  function detectPlatformFromHost(hostname) {
+    const h = String(hostname || "").toLowerCase();
+    if (h.includes("meet.google.com")) return "Meet";
+    if (h.includes("zoom.us")) return "Zoom";
+    if (h.includes("teams.microsoft.com") || h.includes("teams.live.com")) return "Teams";
+    if (h.includes("web.whatsapp.com")) return "WhatsApp";
+    return "Call";
+  }
+
+  function formatMarkdownTranscript(
+    entries,
+    dateStr = new Date().toLocaleString(),
+    platform = "Call"
+  ) {
+    const title = platform && platform !== "Call" ? `${platform} Transcript` : "Call Transcript";
+    const header = `# ${title}\nDate: ${dateStr}\n\n---\n\n`;
     const list = Array.isArray(entries) ? entries : [];
     const body = list
       .map((item) => `- **[${item.time}] ${item.speaker}:** ${item.text}`)
@@ -251,6 +265,7 @@
     formatElapsed,
     mergeCaptionText,
     TranscriptStore,
+    detectPlatformFromHost,
     formatMarkdownTranscript
   };
 

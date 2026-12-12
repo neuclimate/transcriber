@@ -33,19 +33,54 @@
   let storageWriteInFlight = false;
   let disposed = false;
 
-  const CAPTION_SELECTORS = [
-    'div[role="region"][aria-label*="Caption" i]',
-    'div[role="region"][aria-label*="Subtitle" i]',
-    '.a4cQT',
-    '.iOzk7',
-    '[jsname="dsyhDe"]',
-    'div[aria-live="polite"]'
-  ];
+  const platform = Engine.detectPlatformFromHost(window.location.hostname);
 
-  const BLOCK_SELECTOR =
-    '.nMcdL, .TBMuR, [jscontroller="D1tHje"], [jscontroller="yE8h2b"]';
-  const SPEAKER_SELECTOR = '.NWpY1d, .zs7s8d, .KcIKyf, img[alt]';
-  const TEXT_SELECTOR = '.ygicle, .VbkSUe, .iTTPOb, [jsname="tgaKEf"]';
+  const PLATFORM_ADAPTERS = {
+    Meet: {
+      containers: [
+        'div[role="region"][aria-label*="Caption" i]',
+        'div[role="region"][aria-label*="Subtitle" i]',
+        '.a4cQT',
+        '.iOzk7',
+        '[jsname="dsyhDe"]',
+        'div[aria-live="polite"]'
+      ],
+      block: '.nMcdL, .TBMuR, [jscontroller="D1tHje"], [jscontroller="yE8h2b"]',
+      speaker: '.NWpY1d, .zs7s8d, .KcIKyf, img[alt]',
+      text: '.ygicle, .VbkSUe, .iTTPOb, [jsname="tgaKEf"]'
+    },
+    Teams: {
+      containers: [
+        '[data-tid="closed-captions-renderer"]',
+        '[data-tid="closed-caption-v2-wrapper"]',
+        'div[role="region"][aria-label*="Caption" i]',
+        '.ts-captions-container',
+        'div[aria-live="polite"]'
+      ],
+      block: '[data-tid="closed-caption-item"], [data-tid="closed-caption-v2-item"], .ts-caption-item',
+      speaker: '[data-tid="closed-caption-author"], [data-tid="author"], .ts-caption-author',
+      text: '[data-tid="closed-caption-text"], [data-tid="message-body"], .ts-caption-text'
+    },
+    Zoom: {
+      containers: [
+        '.live-transcription-subtitle__box',
+        '#live-transcription-subtitle',
+        '[aria-label*="Live Transcript" i]',
+        '[aria-label*="Closed Caption" i]',
+        '.closed-caption-container',
+        'div[aria-live="polite"]'
+      ],
+      block: '.live-transcription-subtitle__item, .transcript-item, .zm-transcript-item',
+      speaker: '.live-transcription-subtitle__speaker, .transcript-speaker, .speaker-name',
+      text: '.live-transcription-subtitle__text, .transcript-text, .caption-text'
+    }
+  };
+
+  const adapter = PLATFORM_ADAPTERS[platform] || PLATFORM_ADAPTERS.Meet;
+  const CAPTION_SELECTORS = adapter.containers;
+  const BLOCK_SELECTOR = adapter.block;
+  const SPEAKER_SELECTOR = adapter.speaker;
+  const TEXT_SELECTOR = adapter.text;
 
   function isExtensionContextValid() {
     try {
